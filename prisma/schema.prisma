@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Platform {
+  SHOPIFY
+  META
+  EVENTBRITE
+}
+
+enum AdPlatform {
+  META
+  GOOGLE
+}
+
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+model Account {
+  id        String   @id
+  email     String   @unique
+  name      String?
+  plan      Plan     @default(FREE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stores                 Store[]
+  connectedAccountTokens ConnectedAccountToken[]
+  revenueRecords         RevenueRecord[]
+  products               Product[]
+  adSpendRecords         AdSpendRecord[]
+  costConfig             CostConfig?
+
+  @@map("accounts")
+}
+
+model Store {
+  id        String   @id @default(cuid())
+  accountId String
+  name      String
+  domain    String?
+  platform  Platform
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("stores")
+}
+
+model ConnectedAccountToken {
+  id             String    @id @default(cuid())
+  accountId      String
+  platform       Platform
+  encryptedToken String
+  tokenExpiresAt DateTime?
+  shopDomain     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, platform])
+  @@index([accountId])
+  @@map("connected_account_tokens")
+}
+
+model RevenueRecord {
+  id           String   @id @default(cuid())
+  accountId    String
+  platform     Platform
+  externalId   String
+  occurredAt   DateTime
+  grossRevenue Decimal  @db.Decimal(12, 4)
+  refundAmount Decimal  @default(0) @db.Decimal(12, 4)
+  platformFees Decimal  @default(0) @db.Decimal(12, 4)
+  currency     String   @default("AUD")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  account   Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  lineItems OrderLineItem[]
+
+  @@unique([accountId, platform, externalId])
+  @@index([accountId])
+  @@index([accountId, occurredAt])
+  @@map("revenue_records")
+}
+
+model OrderLineItem {
+  id              String   @id @default(cuid())
+  revenueRecordId String
+  productId       String?
+  sku             String?
+  name            String
+  quantity        Int
+  unitPrice       Decimal  @db.Decimal(12, 4)
+  unitCogs        Decimal  @default(0) @db.Decimal(12, 4)
+  createdAt       DateTime @default(now())
+
+  revenueRecord RevenueRecord @relation(fields: [revenueRecordId], references: [id], onDelete: Cascade)
+  product       Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([revenueRecordId])
+  @@map("order_line_items")
+}
+
+model Product {
+  id         String   @id @default(cuid())
+  accountId  String
+  sku        String?
+  name       String
+  cogsAmount Decimal  @default(0) @db.Decimal(12, 4)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  account   Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  lineItems OrderLineItem[]
+
+  @@index([accountId])
+  @@map("products")
+}
+
+model AdSpendRecord {
+  id           String     @id @default(cuid())
+  accountId    String
+  adPlatform   AdPlatform
+  campaignId   String
+  campaignName String?
+  date         DateTime   @db.Date
+  spend        Decimal    @db.Decimal(12, 4)
+  impressions  Int        @default(0)
+  clicks       Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, adPlatform, campaignId, date])
+  @@index([accountId])
+  @@index([accountId, date])
+  @@map("ad_spend_records")
+}
+
+model CostConfig {
+  id                    String   @id @default(cuid())
+  accountId             String   @unique
+  shippingPerOrder      Decimal  @default(0) @db.Decimal(12, 4)
+  paymentProcessorPct   Decimal  @default(0.029) @db.Decimal(6, 4)
+  paymentProcessorFixed Decimal  @default(0.3) @db.Decimal(12, 4)
+  otherCostsPct         Decimal  @default(0) @db.Decimal(6, 4)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("cost_configs")
+}
