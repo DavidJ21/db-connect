@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTenantId } from "@/lib/tenant";
 import { encrypt } from "@/lib/encrypt";
-import { db } from "@/lib/db";
+import { storeToken } from "@/lib/store-token";
 import { error } from "@/lib/api-response";
 
 export async function GET(req: NextRequest) {
@@ -59,21 +59,8 @@ export async function GET(req: NextRequest) {
   const tokenExpiresAt = new Date(Date.now() + expires_in * 1000);
   const encryptedToken = encrypt(access_token);
 
-  // 4. Store (idempotent)
-  const existing = await db.connectedAccountToken.findUnique({
-    where: { accountId_platform: { accountId, platform: "META" } },
-  });
-
-  if (existing) {
-    await db.connectedAccountToken.update({
-      where: { accountId_platform: { accountId, platform: "META" } },
-      data: { encryptedToken, tokenExpiresAt },
-    });
-  } else {
-    await db.connectedAccountToken.create({
-      data: { accountId, platform: "META", encryptedToken, tokenExpiresAt },
-    });
-  }
+  // 4. Store
+  await storeToken(accountId, "META", encryptedToken, { tokenExpiresAt });
 
   const response = NextResponse.redirect(
     `${process.env.NEXT_PUBLIC_APP_URL}/integrations?connected=meta`

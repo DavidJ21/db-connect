@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTenantId } from "@/lib/tenant";
 import { encrypt } from "@/lib/encrypt";
-import { db } from "@/lib/db";
+import { storeToken } from "@/lib/store-token";
 import { error } from "@/lib/api-response";
 
 export async function GET(req: NextRequest) {
@@ -44,20 +44,7 @@ export async function GET(req: NextRequest) {
   const { access_token } = (await tokenRes.json()) as { access_token: string };
   const encryptedToken = encrypt(access_token);
 
-  const existing = await db.connectedAccountToken.findUnique({
-    where: { accountId_platform: { accountId, platform: "EVENTBRITE" } },
-  });
-
-  if (existing) {
-    await db.connectedAccountToken.update({
-      where: { accountId_platform: { accountId, platform: "EVENTBRITE" } },
-      data: { encryptedToken },
-    });
-  } else {
-    await db.connectedAccountToken.create({
-      data: { accountId, platform: "EVENTBRITE", encryptedToken },
-    });
-  }
+  await storeToken(accountId, "EVENTBRITE", encryptedToken);
 
   const response = NextResponse.redirect(
     `${process.env.NEXT_PUBLIC_APP_URL}/integrations?connected=eventbrite`

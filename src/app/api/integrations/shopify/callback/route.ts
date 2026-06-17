@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { getTenantId } from "@/lib/tenant";
 import { encrypt } from "@/lib/encrypt";
-import { db } from "@/lib/db";
+import { storeToken } from "@/lib/store-token";
 import { error } from "@/lib/api-response";
 
 export async function GET(req: NextRequest) {
@@ -69,23 +69,9 @@ export async function GET(req: NextRequest) {
 
   const { access_token } = (await tokenRes.json()) as { access_token: string };
 
-  // 4. Encrypt and store (idempotent — findUnique + update/create avoids upsert transaction)
+  // 4. Encrypt and store
   const encryptedToken = encrypt(access_token);
-
-  const existing = await db.connectedAccountToken.findUnique({
-    where: { accountId_platform: { accountId, platform: "SHOPIFY" } },
-  });
-
-  if (existing) {
-    await db.connectedAccountToken.update({
-      where: { accountId_platform: { accountId, platform: "SHOPIFY" } },
-      data: { encryptedToken, shopDomain: shop },
-    });
-  } else {
-    await db.connectedAccountToken.create({
-      data: { accountId, platform: "SHOPIFY", encryptedToken, shopDomain: shop },
-    });
-  }
+  await storeToken(accountId, "SHOPIFY", encryptedToken, { shopDomain: shop });
 
   const response = NextResponse.redirect(
     `${process.env.NEXT_PUBLIC_APP_URL}/integrations?connected=shopify`

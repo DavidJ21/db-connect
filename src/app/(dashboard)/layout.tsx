@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { Sidebar } from "@/components/shared/sidebar";
 
 export default async function DashboardLayout({
   children,
@@ -8,5 +9,11 @@ export default async function DashboardLayout({
 }) {
   const { userId } = await auth();
   if (!userId) redirect("/sign-in");
-  return <>{children}</>;
+
+  return (
+    <div className="flex h-screen">
+      <Sidebar />
+      <main className="flex-1 overflow-y-auto bg-white">{children}</main>
+    </div>
+  );
 }
