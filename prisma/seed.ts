@@ -11,7 +11,8 @@ if (!connectionString) throw new Error("DATABASE_URL is not set");
 const adapter = new PrismaNeon({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
-const ACCOUNT_ID = "user_demo_seed001";
+const ACCOUNT_ID = process.env["SEED_ACCOUNT_ID"] || "user_demo_seed001";
+const ACCOUNT_EMAIL = process.env["SEED_ACCOUNT_EMAIL"] || "demo@dbconnect.app";
 
 const PRODUCTS = [
   { sku: "WIDGET-A", name: "Premium Widget A", price: 149.99, cogs: 42.0 },
@@ -35,17 +36,29 @@ function toDecimal(n: number): string {
 
 async function main() {
   console.log("Cleaning existing seed data...");
-  await prisma.account.deleteMany({ where: { id: ACCOUNT_ID } });
+  // Delete child records before account (cascade may not fire with deleteMany)
+  await prisma.orderLineItem.deleteMany({ where: { revenueRecord: { accountId: ACCOUNT_ID } } });
+  await prisma.revenueRecord.deleteMany({ where: { accountId: ACCOUNT_ID } });
+  await prisma.adSpendRecord.deleteMany({ where: { accountId: ACCOUNT_ID } });
+  await prisma.product.deleteMany({ where: { accountId: ACCOUNT_ID } });
+  await prisma.store.deleteMany({ where: { accountId: ACCOUNT_ID } });
+  await prisma.costConfig.deleteMany({ where: { accountId: ACCOUNT_ID } });
 
-  console.log("Creating account...");
-  await prisma.account.create({
-    data: {
-      id: ACCOUNT_ID,
-      email: "demo@dbconnect.app",
-      name: "Demo Merchant",
-      plan: "PRO",
-    },
-  });
+  // Create account only if it doesn't exist (supports seeding into a real Clerk account)
+  const existing = await prisma.account.findUnique({ where: { id: ACCOUNT_ID } });
+  if (!existing) {
+    console.log("Creating account...");
+    await prisma.account.create({
+      data: {
+        id: ACCOUNT_ID,
+        email: ACCOUNT_EMAIL,
+        name: "Demo Merchant",
+        plan: "PRO",
+      },
+    });
+  } else {
+    console.log("Account already exists, seeding into existing account...");
+  }
 
   await prisma.store.create({
     data: {
