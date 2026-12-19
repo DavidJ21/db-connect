@@ -1,26 +1,27 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
-
 export function KpiCard({
   label,
   value,
-  subValue,
-  positive,
+  sub,
+  delta,
+  deltaColor,
 }: {
   label: string;
   value: string;
-  subValue?: string;
-  positive?: boolean;
+  sub?: string;
+  delta?: string;
+  deltaColor?: string;
 }) {
   return (
-    <Card>
-      <CardContent className="pt-5 pb-4">
-        <p className="text-xs font-medium text-zinc-500">{label}</p>
-        <p className={cn("mt-1 text-2xl font-semibold tracking-tight", positive === true && "text-green-600", positive === false && "text-red-600")}>
-          {value}
-        </p>
-        {subValue && <p className="mt-0.5 text-xs text-zinc-400">{subValue}</p>}
-      </CardContent>
-    </Card>
+    <div
+      className="rounded-[15px] border bg-white p-[17px_18px] transition-shadow hover:-translate-y-px hover:shadow-lg"
+      style={{ borderColor: "#E7E7E3", boxShadow: "0 1px 2px rgba(24,24,27,.04)" }}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-[#71717A]">{label}</span>
+        {delta && <span className="text-[11.5px] font-semibold" style={{ color: deltaColor }}>{delta}</span>}
+      </div>
+      <div className="mt-[11px] font-mono text-[26px] font-semibold tracking-tight">{value}</div>
+      {sub && <div className="mt-[3px] text-[11.5px] text-[#A1A1AA]">{sub}</div>}
+    </div>
   );
 }

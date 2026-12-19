@@ -7,7 +7,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
   Cell,
 } from "recharts";
@@ -52,24 +51,19 @@ function buildData(o: ProfitOutputs): WaterfallEntry[] {
   return data;
 }
 
-const axisFmt = (v: number) => `$${(v / 1000).toFixed(1)}k`;
+const fmt = (v: number) => `$${(v / 1000).toFixed(1)}k`;
 
 function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: WaterfallEntry }> }) {
   if (!active || !payload?.[1]) return null;
   const entry = payload[1].payload;
   const sign = entry.negative ? "−" : "+";
-  const color = entry.negative ? "text-red-600" : "text-green-600";
-
+  const color = entry.negative ? "#BE123C" : "#047857";
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 shadow-md">
-      <p className="text-xs font-medium text-zinc-900">{entry.name}</p>
-      <p className={`text-sm font-semibold ${color}`}>
-        {sign} ${Math.abs(entry.amount).toLocaleString("en-AU", { maximumFractionDigits: 0 })}
-      </p>
+    <div className="rounded-lg border bg-white px-3 py-2 shadow-md" style={{ borderColor: "#E7E7E3" }}>
+      <p className="text-xs font-semibold">{entry.name}</p>
+      <p className="text-sm font-semibold" style={{ color }}>{sign} ${Math.abs(entry.amount).toLocaleString("en-AU", { maximumFractionDigits: 0 })}</p>
       {entry.name !== "Revenue" && entry.name !== "Net Profit" && (
-        <p className="mt-0.5 text-[10px] text-zinc-400">
-          Running total: ${entry.running.toLocaleString("en-AU", { maximumFractionDigits: 0 })}
-        </p>
+        <p className="mt-0.5 text-[10px] text-[#A1A1AA]">Running: ${entry.running.toLocaleString("en-AU", { maximumFractionDigits: 0 })}</p>
       )}
     </div>
   );
@@ -77,36 +71,22 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Array<
 
 export function ProfitWaterfall({ data: outputs }: { data: ProfitOutputs }) {
   const data = buildData(outputs);
-
   return (
-    <div>
-      <div className="mb-3 flex items-center gap-4 text-[11px] text-zinc-500">
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-green-500" /> Income / Profit
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-red-500" /> Deductions
-        </span>
-      </div>
-      <div className="h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e4e4e7" />
-            <XAxis dataKey="name" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-            <YAxis tickFormatter={axisFmt} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(0,0,0,0.04)" }} />
-            <Bar dataKey="base" stackId="w" fill="transparent" radius={0} />
-            <Bar dataKey="value" stackId="w" radius={[4, 4, 0, 0]}>
-              {data.map((entry, i) => (
-                <Cell key={i} fill={entry.negative ? "#ef4444" : "#22c55e"} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <p className="mt-2 text-[10px] text-zinc-400">
-        Shows how gross revenue breaks down through each cost layer to arrive at net profit.
-      </p>
+    <div className="h-[270px]">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ECECE9" />
+          <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#71717A", fontWeight: 500 }} tickLine={false} axisLine={false} />
+          <YAxis tickFormatter={fmt} tick={{ fontSize: 11, fill: "#B4B4BB" }} tickLine={false} axisLine={false} />
+          <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(0,0,0,0.03)" }} />
+          <Bar dataKey="base" stackId="w" fill="transparent" radius={0} />
+          <Bar dataKey="value" stackId="w" radius={[5, 5, 0, 0]}>
+            {data.map((entry, i) => (
+              <Cell key={i} fill={entry.name === "Net Profit" ? "#059669" : entry.negative ? "#F43F5E" : "#10B981"} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
     </div>
   );
 }

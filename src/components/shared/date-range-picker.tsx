@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { cn } from "@/lib/utils";
 
 const presets = [
   { label: "7d", value: "7" },
@@ -15,17 +14,20 @@ export function DateRangePicker() {
   const current = searchParams.get("range") || "30";
 
   return (
-    <div className="flex gap-1 rounded-lg border border-zinc-200 bg-white p-1">
+    <div className="flex gap-[3px] rounded-[11px] border bg-white p-[3px]" style={{ borderColor: "#E7E7E3" }}>
       {presets.map((p) => (
         <button
           key={p.value}
           onClick={() => router.push(`/dashboard?range=${p.value}`)}
-          className={cn(
-            "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-            current === p.value
-              ? "bg-zinc-900 text-white"
-              : "text-zinc-600 hover:bg-zinc-100"
-          )}
+          className="rounded-lg px-[13px] py-0 text-[12.5px] font-semibold transition-all"
+          style={{
+            height: 30,
+            border: "none",
+            cursor: "pointer",
+            ...(current === p.value
+              ? { background: "#18181B", color: "#fff" }
+              : { background: "transparent", color: "#71717A" }),
+          }}
         >
           {p.label}
         </button>
